@@ -1,6 +1,6 @@
 // Winzera Service Worker
 // Bump CACHE_VERSION on every deployment to trigger the update banner
-var CACHE_VERSION = 'Winzera 2.0.4F';
+var CACHE_VERSION = 'Winzera 1.17.0';
 var ASSETS = ['/'];
 
 self.addEventListener('install', function(e) {
