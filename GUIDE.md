@@ -16,4 +16,4 @@ Cloudflare Pages: Build command empty, **Build output directory: `public`**.
 
 Modes: Setup → Competition Mode (Team / Individual). Only the view changes; data is kept.
 
-The `mobile-app` branch has its own `index.html`, so changes here do not reach the Android  APK.
+The `mobile-app` branch has its own `index.html`, so changes here do not reach the Android APK.
