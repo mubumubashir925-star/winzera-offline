@@ -12,3 +12,4 @@
 #lg .hero{text-align:center;padding:12vh 0 24px}#lg .hero h1{font-size:2rem}
 #lg .champ{text-align:center;background:linear-gradient(135deg,#ffd866,#ff9f43);color:#241400;border-radius:18px;padding:18px;margin-bottom:12px;font-size:1.3rem;font-weight:800}
 #lg-switch{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:5;padding:9px 18px;border-radius:99px;border:1px solid #8884;background:#151c36;color:#eef1ff;font:600 13px system-ui;cursor:pointer;white-space:nowrap}
+#lg .er{display:flex;gap:8px;margin-bottom:8px}#lg .er input{flex:1;min-width:0}
