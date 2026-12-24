@@ -1,0 +1,185 @@
+(function(){
+var K='wz-league', S='wz-space', D, view='home', cur=null, tab='m', el;
+try{D=JSON.parse(localStorage.getItem(K))||[];}catch(e){D=[];}
+function save(){ try{localStorage.setItem(K,JSON.stringify(D));}catch(e){alert('Storage full: not saved');} }
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
+function T(){return D[cur];}
+function nm(i){return i==null?'TBD':i<0?'Bye':esc(T().n[i]);}
+function btn(a,label,cls,v){return '<button class="'+(cls||'')+'" data-a="'+a+'" data-v="'+(v==null?'':v)+'">'+label+'</button>';}
+
+function robin(ids,g,twice){
+  var a=ids.slice(), out=[]; if(a.length%2) a.push(-1);
+  var n=a.length;
+  for(var r=0;r<n-1;r++){
+    for(var i=0;i<n/2;i++){var x=a[i],y=a[n-1-i]; if(x>=0&&y>=0) out.push({g:g,r:r,a:x,b:y});}
+    a.splice(1,0,a.pop());
+  }
+  if(twice) out=out.concat(out.map(function(m){return {g:g,r:m.r+n-1,a:m.b,b:m.a};}));
+  return out;
+}
+function bracket(first){
+  var rounds=[first.map(function(p){return {a:p[0],b:p[1]};})];
+  while(rounds[rounds.length-1].length>1){
+    var next=[]; for(var i=0;i<rounds[rounds.length-1].length/2;i++) next.push({a:null,b:null});
+    rounds.push(next);
+  }
+  return rounds;
+}
+function seeded(n){
+  var size=2; while(size<n) size*=2;
+  var o=[1]; while(o.length<size){var s=o.length*2+1; o=[].concat.apply([],o.map(function(x){return [x,s-x];}));}
+  var pairs=[]; for(var i=0;i<size;i+=2) pairs.push([o[i]<=n?o[i]-1:-1, o[i+1]<=n?o[i+1]-1:-1]);
+  return pairs;
+}
+function winner(m){
+  if(m.a==null||m.b==null) return null;
+  if(m.b<0) return m.a; if(m.a<0) return m.b;
+  if(m.s==null) return null;
+  return m.s>m.t?m.a:m.t>m.s?m.b:(m.p==null?null:m.p);
+}
+function flow(t){
+  if(!t.ko) return;
+  for(var r=1;r<t.ko.length;r++) t.ko[r].forEach(function(m,i){
+    var a=winner(t.ko[r-1][2*i]), b=winner(t.ko[r-1][2*i+1]);
+    if(a!==m.a||b!==m.b){m.a=a;m.b=b;delete m.s;delete m.t;delete m.p;}
+  });
+}
+function table(t,g){
+  var rows={};
+  function row(i){return rows[i]||(rows[i]={i:i,P:0,W:0,D:0,L:0,F:0,A:0,Pts:0});}
+  t.ms.filter(function(m){return m.g===g;}).forEach(function(m){
+    var a=row(m.a), b=row(m.b); if(m.s==null) return;
+    a.P++;b.P++;a.F+=m.s;a.A+=m.t;b.F+=m.t;b.A+=m.s;
+    if(m.s===m.t){a.D++;b.D++;a.Pts+=t.d;b.Pts+=t.d;}
+    else{var w=m.s>m.t?a:b,l=w===a?b:a; w.W++;l.L++;w.Pts+=t.w;}
+  });
+  return Object.keys(rows).map(function(k){return rows[k];}).sort(function(x,y){
+    return y.Pts-x.Pts||(y.F-y.A)-(x.F-x.A)||y.F-x.F||t.n[x.i].localeCompare(t.n[y.i]);});
+}
+function champion(t){
+  if(t.ko){var w=winner(t.ko[t.ko.length-1][0]); return w;}
+  return t.type==='league'&&t.ms.every(function(m){return m.s!=null;})?table(t,0)[0].i:null;
+}
+function create(){
+  var v=function(id){return document.getElementById(id).value;};
+  var names=v('ln').split('\n').map(function(s){return s.trim();}).filter(Boolean);
+  var type=v('lt'), G=+v('lg2'), min=type==='groups'?G*2:2;
+  if(!v('lname').trim()||names.length<min) return alert('Enter a name and at least '+min+' players');
+  if(new Set(names.map(function(s){return s.toLowerCase();})).size<names.length) return alert('Duplicate player names');
+  if(document.getElementById('lr').checked) names.sort(function(){return Math.random()-.5;});
+  var t={name:v('lname').trim(),type:type,n:names,ms:[],G:G,w:+v('lw'),d:+v('ld')};
+  var ids=names.map(function(_,i){return i;}), twice=v('l2')==='2';
+  if(type==='league') t.ms=robin(ids,0,twice);
+  if(type==='groups') for(var g=0;g<G;g++) t.ms=t.ms.concat(robin(ids.filter(function(i){return i%G===g;}),g,twice));
+  if(type==='ko'){t.ko=bracket(seeded(names.length));flow(t);}
+  D.unshift(t); save(); cur=0; view='t'; tab='m'; draw();
+}
+function startKo(){
+  var t=T(), top=[], pairs=[];
+  for(var g=0;g<t.G;g++) top.push(table(t,g));
+  [0,1].forEach(function(side){for(var g=0;g<t.G;g+=2) pairs.push([top[g+side][0].i,top[g+1-side][1].i]);});
+  t.ko=bracket(pairs); flow(t); save(); tab='m'; draw();
+}
+function score(key){
+  var t=T(), p=key.split('.'), m=p[0]==='k'?t.ko[p[1]][p[2]]:t.ms[p[1]];
+  if(m.a==null||m.b==null||m.a<0||m.b<0) return;
+  var raw=prompt(t.n[m.a]+' - '+t.n[m.b]+'\nScore like 3-1 (empty to clear)',m.s==null?'':m.s+'-'+m.t);
+  if(raw===null) return;
+  var x=raw.trim().match(/^(\d+)\s*[-: ]\s*(\d+)$/);
+  if(raw.trim()&&!x) return alert('Type the score like 3-1');
+  if(p[0]==='m'&&t.type==='groups'&&t.ko){ if(!confirm('This removes the knockout stage. Continue?')) return; delete t.ko; }
+  delete m.s;delete m.t;delete m.p;
+  if(x){m.s=+x[1];m.t=+x[2];
+    if(p[0]==='k'&&m.s===m.t) m.p=confirm('Tie. OK = '+t.n[m.a]+' goes through, Cancel = '+t.n[m.b])?m.a:m.b;}
+  flow(t); save(); draw();
+}
+function match(m,key){
+  return '<button class="c m" data-a="score" data-v="'+key+'"><span>'+nm(m.a)+'</span><b>'+(m.s==null?'vs':m.s+' - '+m.t)+'</b><span>'+nm(m.b)+'</span></button>';
+}
+function group(g){return 'Group '+String.fromCharCode(65+g);}
+function fixtures(t){
+  var h='';
+  if(t.ko) t.ko.forEach(function(r,ri){
+    var left=t.ko.length-ri;
+    h+='<h3>'+(left===1?'FINAL':left===2?'SEMI FINALS':left===3?'QUARTER FINALS':'ROUND '+(ri+1))+'</h3>'+r.map(function(m,i){return match(m,'k.'+ri+'.'+i);}).join('');
+  });
+  var last='';
+  t.ms.forEach(function(m,i){
+    var head=(t.type==='groups'?group(m.g)+' · ':'')+'Round '+(m.r+1);
+    if(head!==last) h+='<h3>'+(last=head)+'</h3>';
+    h+=match(m,'m.'+i);
+  });
+  if(t.type==='groups'&&!t.ko&&t.ms.every(function(m){return m.s!=null;})) h=btn('ko','Start Knockout Stage','p f')+h;
+  return h;
+}
+function standings(t){
+  if(t.type==='ko') return fixtures(t);
+  var h='';
+  for(var g=0;g<(t.type==='groups'?t.G:1);g++){
+    h+=(t.type==='groups'?'<h3>'+group(g)+'</h3>':'')+'<div class="c x"><table><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>F</th><th>A</th><th>+/−</th><th>Pts</th></tr>'
+     +table(t,g).map(function(r,k){return '<tr><td>'+(k+1)+'</td><td>'+nm(r.i)+'</td><td>'+[r.P,r.W,r.D,r.L,r.F,r.A,r.F-r.A].join('</td><td>')+'</td><td><b>'+r.Pts+'</b></td></tr>';}).join('')+'</table></div>';
+  }
+  return h;
+}
+function players(t){
+  return t.n.map(function(n,i){
+    var f=0,c=0; t.ms.concat([].concat.apply([],t.ko||[])).forEach(function(m){
+      if(m.s==null) return; if(m.a===i){f+=m.s;c+=m.t;} if(m.b===i){f+=m.t;c+=m.s;}});
+    return btn('rename',esc(n)+'<br><small>Scored '+f+' · Conceded '+c+'</small>','c',i);
+  }).join('');
+}
+function draw(){
+  var h='';
+  if(view==='start') h='<div class="hero"><h1>🏆 Winzera</h1><small>Choose how to continue</small></div>'+btn('fest','Fest Manager (Admin)','p f')+btn('league','Individual League','f');
+  if(view==='home') h='<header><h1>Individual League</h1>'+btn('exit','Exit')+'</header>'+btn('new','+ New Tournament','p f')
+    +(D.map(function(t,i){return btn('open',esc(t.name)+'<br><small>'+({league:'League',ko:'Knockout',groups:'Groups + Knockout'})[t.type]+' · '+t.n.length+' players</small>','c',i);}).join('')||'<p><small>No tournaments yet.</small></p>')
+    +'<nav>'+btn('backup','Backup')+btn('restore','Restore')+'</nav><input type="file" id="lfile" accept=".json" hidden>';
+  if(view==='new') h='<header>'+btn('home','←')+'<h1>New Tournament</h1></header><input class="f" id="lname" placeholder="Tournament name">'
+    +'<label>Format</label><select class="f" id="lt"><option value="league">League</option><option value="ko">Knockout</option><option value="groups">Groups + Knockout</option></select>'
+    +'<label>Players or teams (one per line)</label><textarea class="f" id="ln" rows="7"></textarea>'
+    +'<label>Matches (league / group)</label><select class="f" id="l2"><option value="1">Single</option><option value="2">Home &amp; away</option></select>'
+    +'<label>Groups (top 2 qualify)</label><select class="f" id="lg2"><option>2</option><option>4</option><option>8</option></select>'
+    +'<label>Points for win / draw</label><nav><input id="lw" type="number" value="3" style="width:50%"><input id="ld" type="number" value="1" style="width:50%"></nav>'
+    +'<label><input type="checkbox" id="lr" checked> Random draw</label>'+btn('create','Create Fixtures','p f');
+  if(view==='t'){var t=T(), c=champion(t);
+    h='<header>'+btn('home','←')+'<h1>'+esc(t.name)+'</h1>'+btn('share','Share')+btn('del','🗑')+'</header>'
+     +(c!=null?'<div class="champ">🏆 '+nm(c)+'</div>':'')
+     +'<nav>'+btn('tab','Matches',tab==='m'?'p':'','m')+btn('tab',t.type==='ko'?'Bracket':'Table',tab==='s'?'p':'','s')+btn('tab','Players',tab==='p'?'p':'','p')+'</nav>'
+     +(tab==='m'?fixtures(t):tab==='s'?standings(t):players(t));}
+  el.innerHTML='<div class="w">'+h+'</div>';
+}
+function share(){
+  var t=T(), lines=[t.name];
+  t.ms.concat([].concat.apply([],t.ko||[])).forEach(function(m){if(m.s!=null) lines.push(t.n[m.a]+' '+m.s+'-'+m.t+' '+t.n[m.b]);});
+  var c=champion(t); if(c!=null) lines.push('Champion: '+t.n[c]);
+  var text=lines.join('\n');
+  if(navigator.share) navigator.share({text:text}).catch(function(){});
+  else navigator.clipboard.writeText(text).then(function(){alert('Copied');});
+}
+function space(v){try{v?localStorage.setItem(S,v):localStorage.removeItem(S);}catch(e){}}
+function act(a,v){
+  if(a==='fest'){el.remove();return;}
+  if(a==='league'){space('league');view='home';}
+  else if(a==='exit'){space('');view='start';}
+  else if(a==='new'||a==='home') view=a;
+  else if(a==='create') return create();
+  else if(a==='open'){cur=+v;view='t';tab='m';}
+  else if(a==='tab') tab=v;
+  else if(a==='score') return score(v);
+  else if(a==='ko') return startKo();
+  else if(a==='share') return share();
+  else if(a==='rename'){var n=(prompt('Player name',T().n[v])||'').trim(); if(!n) return; T().n[v]=n; save();}
+  else if(a==='del'){if(!confirm('Delete this tournament?')) return; D.splice(cur,1); save(); view='home';}
+  else if(a==='backup'){var l=document.createElement('a'); l.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'})); l.download='winzera-league.json'; l.click(); return;}
+  else if(a==='restore'){var f=document.getElementById('lfile'); f.onchange=function(){f.files[0].text().then(function(s){
+      try{var x=JSON.parse(s); if(!Array.isArray(x)||!x.every(function(t){return t.name&&t.n&&t.ms;})) throw 0;
+        if(confirm('Replace all league tournaments with this backup?')){D=x;save();draw();}}catch(e){alert('Not a league backup file');}});}; f.click(); return;}
+  draw();
+}
+el=document.createElement('div'); el.id='lg';
+el.addEventListener('click',function(e){var b=e.target.closest('[data-a]'); if(b) act(b.dataset.a,b.dataset.v);});
+var saved=null; try{saved=localStorage.getItem(S);}catch(e){}
+view=saved==='league'?'home':'start';
+document.body.appendChild(el); draw();
+window.__lg={robin:robin,seeded:seeded,bracket:bracket,flow:flow,winner:winner};
+})();

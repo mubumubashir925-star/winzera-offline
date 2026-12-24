@@ -11,9 +11,8 @@ function closeInstallBanner() {
 // =============================================
 // APP VERSION & CHANGELOG
 // =============================================
-var APP_VERSION = '1.18.0';   // Must match CACHE_VERSION in sw.js (or keep separate)
+var APP_VERSION = '1.16.0';   // Must match CACHE_VERSION in sw.js (or keep separate)
 var CHANGELOG = [
-  {version:'1.18.0',date:'Dec 2026',changes:['New Individual mode: Setup &rarr; Competition Mode. Switching keeps all saved data.']},
   { version: '1.16.0', date: '2026-08-01', changes: [
     '<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Import now shows a clear warning with a summary of what\'s in the backup before overwriting your data — no more accidental one-tap imports.',
     '<svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> New "Open Section Limit" in Setup — a separate max-items cap just for Open Section items, alongside the existing On-Stage/Off-Stage limits.',
@@ -200,21 +199,6 @@ async function _initIDB(){
 
 var _CFG_DEFAULTS = {festName:'Winzera',institution:'Mubjan World',year:new Date().getFullYear(),maxJudges:3,maxMarks:100,indvAp:10,indvA:8,indvBp:6,indvB:4,indvC:2,grpAp:15,grpA:12,grpBp:9,grpB:6,grpC:3,indvRank1:0,indvRank2:0,indvRank3:0,grpRank1:0,grpRank2:0,grpRank3:0,maxStageEvents:3,maxOffStageEvents:5,maxOpenSection:2,scheduleEnabled:true};
 
-function isIndiv(){ return DB.config().mode==='individual'; }
-function teamOf(t){ return isIndiv()?'':(t||''); }
-function teamDot(t){ t=teamOf(t); return t?' &middot; '+t:''; }
-function setMode(m){
-  DB.saveConfig(Object.assign({},DB.config(),{mode:m}));
-  document.body.classList.toggle('indiv',m==='individual');
-  ['team','individual'].forEach(function(k){ document.getElementById('mode-'+k).className='btn '+(k===m?'btn-primary':'btn-secondary'); });
-  var n=m==='team'?DB.participants().filter(function(p){return !p.team;}).length:0;
-  toast(n?n+' participant(s) have no team. Edit them to add one.':(m==='team'?'Team mode on':'Individual mode on'));
-}
-function modeCardHTML(){
-  function b(k,label){ return '<button type="button" id="mode-'+k+'" class="btn '+((isIndiv()?'individual':'team')===k?'btn-primary':'btn-secondary')+'" style="flex:1" onclick="setMode(\''+k+'\')">'+label+'</button>'; }
-  return '<div class="card"><div class="card-title mb-10">Competition Mode</div><div style="display:flex;gap:8px">'+b('team','Team')+b('individual','Individual')+'</div>'
-    +'<div style="font-size:.72rem;color:var(--text3);margin-top:8px">Switches instantly. No data is deleted; team details stay saved.</div></div>';
-}
 var DB = {
   config:      function(){ return _mem.config || Object.assign({},_CFG_DEFAULTS); },
   saveConfig:  function(c){ _mem.config=c; _idbSet('config','data',c); },
@@ -524,8 +508,6 @@ function render(page, data){
   data=data||{};
   var content=document.getElementById('mainContent');
   var cfg=DB.config();
-  document.body.classList.toggle('indiv',isIndiv());
-  if(isIndiv()&&(page==='teams'||page==='teamPoints'||page==='sectionPoints')) page=page==='teams'?'participants':'individualPoints';
   document.getElementById('festBadge').textContent=cfg.festName||'Winzera';
   var titles={
     dashboard:['Dashboard','Competition Manager'],
@@ -602,7 +584,7 @@ function renderDashboard(){
     <div class="fest-name">${cfg.festName||'Winzera'} ${cfg.year||''}</div>
     <div class="inst-name">${cfg.institution||'Configure your institution'}</div>
     <div class="stats-row">
-      <div class="stat-box team-only"><div class="num">${teams.length}</div><div class="lbl">Teams</div></div>
+      <div class="stat-box"><div class="num">${teams.length}</div><div class="lbl">Teams</div></div>
       <div class="stat-box"><div class="num">${participants.length}</div><div class="lbl">Students</div></div>
       <div class="stat-box"><div class="num">${declared}/${items.length}</div><div class="lbl">Declared</div></div>
     </div>
@@ -612,7 +594,7 @@ function renderDashboard(){
       <div class="mc-icon">${svgSetup}</div>
       <div class="mc-title">Setup</div><div class="mc-sub">Competition config</div>
     </div>
-    <div class="menu-card team-only" onclick="navigate('teams')">
+    <div class="menu-card" onclick="navigate('teams')">
       <div class="mc-icon">${svgTeams}</div>
       <div class="mc-title">Teams</div><div class="mc-sub">${teams.length} registered</div>${teams.length?'<div class="mc-badge">'+teams.length+'</div>':''}
     </div>
@@ -634,7 +616,7 @@ function renderDashboard(){
     </div>
   </div>
   <div class="divider"></div>
-  <div style="font-size:.7rem;color:var(--text3);text-align:center;padding:2px 8px 10px;line-height:1.7">Setup &rarr; Sections &rarr; Items &rarr; <span class="team-only">Teams &rarr; </span>Participants &rarr; Codes &rarr; Marks &rarr; Declare &rarr; Points</div>
+  <div style="font-size:.7rem;color:var(--text3);text-align:center;padding:2px 8px 10px;line-height:1.7">Setup &rarr; Sections &rarr; Items &rarr; Teams &rarr; Participants &rarr; Codes &rarr; Marks &rarr; Declare &rarr; Points</div>
   <div class="menu-grid" style="grid-template-columns:1fr;margin-top:0">
     <div class="menu-card" onclick="navigate('contactUs')" style="display:flex;align-items:center;gap:14px;text-align:left;padding:14px 18px">
       <div style="font-size:1.6rem"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg></div>
@@ -664,7 +646,7 @@ function renderSetup(){
   var logoHtml=cfg.logo
     ?'<img src="'+cfg.logo+'" style="width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0" id="cfg-logo-preview">'
     :'<div id="cfg-logo-preview" style="width:72px;height:72px;border-radius:50%;background:var(--bg3);border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 20h18Z"/><path d="M12 3v17"/><path d="M7.5 20 12 11l4.5 9"/></svg></div>';
-  return modeCardHTML()+'<div class="card">'
+  return '<div class="card">'
    +'<div class="card-header"><div class="card-title"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 20h18Z"/><path d="M12 3v17"/><path d="M7.5 20 12 11l4.5 9"/></svg> Festival Details</div></div>'
    +'<div class="form-group" style="display:flex;align-items:center;gap:14px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px">'
    +logoHtml
@@ -1301,7 +1283,6 @@ function saveConfig(){
     maxOpenSection:parseInt(v('cfg-maxOpenSection'))||0,
     logo:cfg.logo||null,
     textCase:tc?tc.value:'upper',
-    mode:cfg.mode||'team',
     judges:(window._setupJudges||[]).filter(function(j){return (j.name||'').trim();}),
   });
   window._setupLogoDirty=false;
@@ -2066,7 +2047,7 @@ function teamFormHTML(t){
     <div class="form-group"><label class="form-label">Short Name</label><input class="form-input" id="nt-short" value="${tm.shortName||''}" placeholder="e.g. SHEMS"></div>
     <div class="form-group"><label class="form-label">Campus / Zone</label><input class="form-input" id="nt-campus" value="${tm.campus||''}" placeholder="e.g. Malabar"></div>
   </div>
-  <div class="form-group team-only"><label class="form-label">Team Code</label><input class="form-input" id="nt-code" value="${tm.code||''}" placeholder="e.g. T01"></div>`;
+  <div class="form-group"><label class="form-label">Team Code</label><input class="form-input" id="nt-code" value="${tm.code||''}" placeholder="e.g. T01"></div>`;
 }
 function showAddTeam(){ showModal(`<div class="modal-handle"></div><div class="modal-title">Add Group</div>${teamFormHTML()}<button class="btn btn-primary" onclick="addTeam()">Add Group</button>`,
   { saveCallback: addTeam }
@@ -2173,7 +2154,7 @@ function groupFormHTML(grp){
     ? window._lastGrpTeam
     : (teams[0] && teams[0].name || '');
   var selSec = isEdit ? grp.section : defaultSec;
-  var selTeam = isEdit ? grp.team : (isIndiv()?'':defaultTeam);
+  var selTeam = isEdit ? grp.team : defaultTeam;
   // Items: group items in selected section, plus any Open/Cross-Section group items
   var groupItems=items.filter(function(i){return i.type==='group'&&(i.section===selSec||isOpenSection(i.section));});
   var allChests=groups.map(function(g){return parseInt(g.groupChestNo)||0;});
@@ -2216,7 +2197,7 @@ function groupFormHTML(grp){
     +'<div id="grp-sec-res" style="display:none;position:absolute;z-index:1200;left:0;right:0;top:100%;margin-top:3px;background:var(--card);border:1px solid var(--accent)44;border-radius:10px;max-height:180px;overflow-y:auto;box-shadow:0 6px 20px rgba(0,0,0,.4)"></div>'
     +'</div>'
     +'<input type="hidden" id="grp-section" value="'+selSec+'"></div>'
-    +'<div class="form-group team-only"><label class="form-label">Team <span style="font-size:.7rem;color:var(--text3)">(filters participants)</span></label>'
+    +'<div class="form-group"><label class="form-label">Team <span style="font-size:.7rem;color:var(--text3)">(filters participants)</span></label>'
     +'<div style="position:relative">'
     +'<input class="form-input" id="grp-team-q" style="margin-bottom:0;padding-right:36px" autocomplete="off"'
     +' placeholder="Type to search team..." value="'+selTeam+'"'
@@ -2406,7 +2387,7 @@ function gfMem2Search(q){
   res.innerHTML=filtered.slice(0,12).map(function(p){
     return '<div data-chest="'+p.chestNo+'" style="padding:9px 14px;cursor:pointer;font-size:.83rem;border-bottom:1px solid var(--border);'+(String(p.chestNo)===String(cur)?'background:var(--accent)18;font-weight:700;color:var(--accent)':'')+'" onmousedown="gfMem2SelectEl(this)">'
       +'<span class="mem2-name" style="font-weight:700">'+p.name+'</span>'
-      +' <span style="font-size:.72rem;color:var(--text3)">#'+p.chestNo+teamDot(p.team)+'</span>'
+      +' <span style="font-size:.72rem;color:var(--text3)">#'+p.chestNo+' &middot; '+p.team+'</span>'
       +'</div>';
   }).join('');
   res.style.display='block';
@@ -2447,7 +2428,7 @@ function gfUpdateName(){
 function showAddGroup(){
   var items=DB.items().filter(function(i){return i.type==='group';});
   if(!items.length) return toast('No group items yet. Add group items first!','error');
-  if(!DB.teams().length&&!isIndiv()) return toast('No teams yet. Add teams first!','error');
+  if(!DB.teams().length) return toast('No teams yet. Add teams first!','error');
   showModal('<div class="modal-handle"></div>'+
   '<button class="modal-close-btn" onclick="closeModal()">&times;</button>'+
   '<div class="modal-title"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Register Group</div>'
@@ -2584,7 +2565,7 @@ function filterParticipantList(q, sec){
         +'<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer" onclick="var d=document.getElementById(\''+uid+'\');d.style.display=d.style.display===\'none\'?\'block\':\'none\'">'
         +avatarHtml
         +'<div class="list-info"><div class="list-title">'+p.name+'</div>'
-        +'<div class="list-sub">#'+p.chestNo+teamDot(p.team)+' &middot; <span style="color:var(--accent)">'+p.section+'</span></div></div>'
+        +'<div class="list-sub">#'+p.chestNo+' &middot; '+p.team+' &middot; <span style="color:var(--accent)">'+p.section+'</span></div></div>'
         +'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--text3)"><polyline points="6 9 12 15 18 9"/></svg>'
         +'</div>'
         +'<div id="'+uid+'" style="display:none;border-top:1px solid var(--border);padding:10px 14px;background:var(--bg3)">'
@@ -2618,8 +2599,8 @@ function renderParticipants(data){
       return teamOk&&qOk;
     });
     var grpTeamFilter='<div style="display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;padding-bottom:4px">'
-      +'<button class="team-only btn btn-sm '+(gTeam==='All'?'btn-primary':'btn-secondary')+'" onclick="render(\'participants\',{tab:\'groups\',gTeam:\'All\',gq:\''+gq+'\'})">All Teams</button>'
-      +teams.map(function(t){var cnt=groups.filter(function(g){return g.team===t.name;}).length;return '<button class="team-only btn btn-sm '+(gTeam===t.name?'btn-primary':'btn-secondary')+'" onclick="render(\'participants\',{tab:\'groups\',gTeam:\''+t.name+'\',gq:\''+gq+'\'})">'+t.name+' ('+cnt+')</button>';}).join('')
+      +'<button class="btn btn-sm '+(gTeam==='All'?'btn-primary':'btn-secondary')+'" onclick="render(\'participants\',{tab:\'groups\',gTeam:\'All\',gq:\''+gq+'\'})">All Teams</button>'
+      +teams.map(function(t){var cnt=groups.filter(function(g){return g.team===t.name;}).length;return '<button class="btn btn-sm '+(gTeam===t.name?'btn-primary':'btn-secondary')+'" onclick="render(\'participants\',{tab:\'groups\',gTeam:\''+t.name+'\',gq:\''+gq+'\'})">'+t.name+' ('+cnt+')</button>';}).join('')
       +'</div>';
     var grpHtml=!filteredGroups.length
       ?'<div style="text-align:center;padding:30px;color:var(--text3)">No groups found</div>'
@@ -2627,7 +2608,7 @@ function renderParticipants(data){
         return '<div class="list-item">'
           +groupAvatarHTML(40)
           +'<div class="list-info"><div class="list-title">'+g.name+'</div>'
-          +'<div class="list-sub">#'+g.groupChestNo+teamDot(g.team)+' &middot; '+g.itemName+' &middot; '+g.section+'</div></div>'
+          +'<div class="list-sub">#'+g.groupChestNo+' &middot; '+g.team+' &middot; '+g.itemName+' &middot; '+g.section+'</div></div>'
           +'<div style="display:flex;gap:6px">'
           +'<button class="btn btn-secondary btn-xs" onclick="showEditGroup('+g.id+')"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'
           +'<button class="btn btn-danger btn-xs" onclick="deleteGroup('+g.id+')"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button></div></div>';
@@ -2650,8 +2631,8 @@ function renderParticipants(data){
   var teams=DB.teams();
   var teamFlt=data.team||'All';
   var teamFilter='<div style="display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;padding-bottom:4px">'
-    +'<button class="team-only btn btn-sm '+(teamFlt==='All'?'btn-primary':'btn-secondary')+'" onclick="render(\'participants\',{section:\''+sec+'\',tab:\'list\',team:\'All\'})">All Teams</button>'
-    +teams.map(function(t){var cnt=participants.filter(function(p){return p.team===t.name&&(sec==='All'||p.section===sec);}).length;return '<button class="team-only btn btn-sm '+(teamFlt===t.name?'btn-primary':'btn-secondary')+'" onclick="render(\'participants\',{section:\''+sec+'\',tab:\'list\',team:\''+t.name+'\'})">'+t.shortName||t.name+' ('+cnt+')</button>';}).join('')
+    +'<button class="btn btn-sm '+(teamFlt==='All'?'btn-primary':'btn-secondary')+'" onclick="render(\'participants\',{section:\''+sec+'\',tab:\'list\',team:\'All\'})">All Teams</button>'
+    +teams.map(function(t){var cnt=participants.filter(function(p){return p.team===t.name&&(sec==='All'||p.section===sec);}).length;return '<button class="btn btn-sm '+(teamFlt===t.name?'btn-primary':'btn-secondary')+'" onclick="render(\'participants\',{section:\''+sec+'\',tab:\'list\',team:\''+t.name+'\'})">'+t.shortName||t.name+' ('+cnt+')</button>';}).join('')
     +'</div>';
   var secTabs='<div class="tabs"><div class="tab '+(sec==='All'?'active':'')+'" onclick="render(\'participants\',{section:\'All\',tab:\'list\'})">All ('+participants.length+')</div>'
     +sections.map(function(s){var cnt=participants.filter(function(p){return p.section===s;}).length;return '<div class="tab '+(sec===s?'active':'')+'" onclick="render(\'participants\',{section:\''+s+'\',tab:\'list\'})">'+s+' ('+cnt+')</div>';}).join('')+'</div>';
@@ -2665,7 +2646,7 @@ function renderParticipants(data){
         +'<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer" onclick="var d=document.getElementById(\''+uid+'\');d.style.display=d.style.display===\'none\'?\'block\':\'none\'">'
         +avatarHtml
         +'<div class="list-info"><div class="list-title">'+p.name+'</div>'
-        +'<div class="list-sub">#'+p.chestNo+teamDot(p.team)+' &middot; <span style="color:var(--accent)">'+p.section+'</span></div></div>'
+        +'<div class="list-sub">#'+p.chestNo+' &middot; '+p.team+' &middot; <span style="color:var(--accent)">'+p.section+'</span></div></div>'
         +'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;color:var(--text3)"><polyline points="6 9 12 15 18 9"/></svg>'
         +'</div>'
         +'<div id="'+uid+'" style="display:none;border-top:1px solid var(--border);padding:10px 14px;background:var(--bg3)">'
@@ -2745,7 +2726,7 @@ function participantFormHTML(p){
   }
   // For add mode use remembered values; for edit use participant's own values
   var selectedSection=isEdit ? p.section : (window._lastPartSection !== undefined ? window._lastPartSection : (sections[0]||''));
-  var selectedTeam   =isEdit ? p.team    : (isIndiv() ? '' : window._lastPartTeam !== undefined ? window._lastPartTeam    : (teams[0]&&teams[0].name||''));
+  var selectedTeam   =isEdit ? p.team    : (window._lastPartTeam    !== undefined ? window._lastPartTeam    : (teams[0]&&teams[0].name||''));
   // Individual items for this section, plus any Open/Cross-Section items (available to all sections)
   var sectionItems=items.filter(function(i){return i.type!=='group' && (i.section===selectedSection || isOpenSection(i.section));});
   var selectedItems=p.items||[];
@@ -2775,7 +2756,7 @@ function participantFormHTML(p){
     +'<div id="np-sec-res" style="display:none;position:absolute;z-index:1200;left:0;right:0;top:100%;margin-top:3px;background:var(--card);border:1px solid var(--accent)44;border-radius:10px;max-height:180px;overflow-y:auto;box-shadow:0 6px 20px rgba(0,0,0,.4)"></div>'
     +'</div>'
     +'<input type="hidden" id="np-section" value="'+selectedSection+'"></div>'
-    +'<div class="form-group team-only"><label class="form-label">Team</label>'
+    +'<div class="form-group"><label class="form-label">Team</label>'
     +'<div style="position:relative">'
     +'<input class="form-input" id="np-team-q" style="margin-bottom:0;padding-right:36px" autocomplete="off"'
     +' placeholder="Type to search team..." value="'+selectedTeam+'"'
@@ -2938,7 +2919,6 @@ function getCheckedItems(){
   return [...document.querySelectorAll('#np-items input:checked')].map(c=>parseInt(c.value));
 }
 function validateEventLimits(selectedItems, participantIdx, teamName, participantsOverride){
-  if(isIndiv()) teamName='';
   if(participantIdx===undefined) participantIdx=-1;
   const cfg=DB.config(), items=DB.items(), participants=participantsOverride||DB.participants();
   const stageItems=selectedItems.filter(id=>{const it=items.find(i=>i.id===id);return it&&it.type!=='group'&&it.isStage&&_itemCountsLimit(it)});
@@ -3077,7 +3057,7 @@ function updateParticipant(chestNo){
       var itemName = g.itemName || (items.find(function(i){return i.id===g.itemId;})||{}).name || 'Unknown item';
       return '<div style="padding:6px 0;border-bottom:1px solid var(--border)">' +
         '<b>' + g.name + '</b><br>' +
-        '<span style="font-size:.72rem;color:var(--text3)">' + itemName + teamDot(g.team) + '</span>' +
+        '<span style="font-size:.72rem;color:var(--text3)">' + itemName + ' · ' + g.team + '</span>' +
         '</div>';
     }).join('');
 
@@ -3116,13 +3096,13 @@ function updateParticipant(chestNo){
 function showBulkAddParticipants(){
   var sections=DB.sections(), teams=DB.teams();
   if(!sections.length) return toast('Add a Section first','error');
-  if(!teams.length&&!isIndiv()) return toast('Add a Team first','error');
+  if(!teams.length) return toast('Add a Team first','error');
   showModal('<div class="modal-handle"></div>'+
     '<button class="modal-close-btn" onclick="closeModal()">&times;</button>'+
     '<div class="modal-title">Bulk Add Participants</div>'+
     '<div style="font-size:.78rem;color:var(--text3);margin-bottom:12px">Pick the Section &amp; Team once, then paste or type one name per line. Chest numbers are generated automatically &mdash; items can be assigned to each participant afterward.</div>'+
     _sdFieldHTML('baPSec','Section','Type to search section...','')+
-    '<div class="team-only">'+_sdFieldHTML('baPTeam','Team','Type to search team...','')+'</div>'+
+    _sdFieldHTML('baPTeam','Team','Type to search team...','')+
     '<div class="form-group"><label class="form-label">Participant Names <span style="font-size:.72rem;color:var(--text3)">(one per line)</span></label>'+
     '<textarea class="form-input" id="ba-p-names" rows="8" style="resize:vertical;font-family:inherit" placeholder="e.g.\nArjun Menon\nSneha Nair\nRahul Krishnan"></textarea></div>'+
     '<div id="ba-p-preview-wrap"></div>'+
@@ -3132,10 +3112,10 @@ function showBulkAddParticipants(){
 }
 function previewBulkParticipants(){
   var section=document.getElementById('baPSec_hid').value;
-  var team=isIndiv()?'':document.getElementById('baPTeam_hid').value;
+  var team=document.getElementById('baPTeam_hid').value;
   var names=_parseBulkLines(document.getElementById('ba-p-names').value);
   if(!section) return toast('Select a Section first','error');
-  if(!team&&!isIndiv()) return toast('Select a Team first','error');
+  if(!team) return toast('Select a Team first','error');
   if(!names.length) return toast('Enter at least one name','error');
   var participants=DB.participants(), groups=DB.groups();
   // Chest numbers: system-generated, never collide with existing participants or groups
@@ -3227,7 +3207,7 @@ function showAssignByItem(){
     '<div class="modal-title">Assign Items &middot; By Item</div>'+
     '<div style="font-size:.78rem;color:var(--text3);margin-bottom:12px">Pick an Item, optionally filter by Team, then tick every participant (or Group, for Group Items) entering it.</div>'+
     _sdFieldHTML('aiiItem','Item','Type to search item name or code...','')+
-    '<div class="team-only">'+_sdFieldHTML('aiiTeam','Team filter (optional)','Type to search team, leave blank for all...','')+'</div>'+
+    _sdFieldHTML('aiiTeam','Team filter (optional)','Type to search team, leave blank for all...','')+
     '<div id="aii-participants-wrap"></div>'+
     '<button class="btn btn-secondary mt-10" onclick="closeModal()"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Done</button>',
     {saveCallback: aiiSaveAndClose}
@@ -3337,7 +3317,7 @@ function aiiSaveGroups(itemId){
 function aiiCreateGroupForItem(itemId){
   var item=DB.items().find(function(i){return i.id===itemId;});
   if(!item) return;
-  if(!DB.teams().length&&!isIndiv()) return toast('No teams yet. Add teams first!','error');
+  if(!DB.teams().length) return toast('No teams yet. Add teams first!','error');
   window._lastGrpSection=item.section;
   window._aiiGroupReturnItemId=itemId;
   showModal('<div class="modal-handle"></div>'+
@@ -3435,7 +3415,7 @@ function showAssignGrid(){
     '<div class="modal-title">Assign Items &middot; Grid View</div>'+
     '<div style="font-size:.78rem;color:var(--text3);margin-bottom:12px">Pick a Section &amp; optional Team, then tick any cell in the table. Best viewed on a tablet/desktop screen.</div>'+
     _sdFieldHTML('aigSec','Section','Type to search section...','')+
-    '<div class="team-only">'+_sdFieldHTML('aigTeam','Team (optional)','Type to search team, leave blank for all...','')+'</div>'+
+    _sdFieldHTML('aigTeam','Team (optional)','Type to search team, leave blank for all...','')+
     '<button class="btn btn-primary mt-6" onclick="aigLoadGrid()">Load Grid</button>'+
     '<div id="aig-grid-wrap" style="margin-top:12px"></div>'+
     '<button class="btn btn-secondary mt-10" onclick="closeModal()"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Done</button>',
@@ -3559,7 +3539,7 @@ function showAssignGroupsGrid(){
     '<div class="modal-title">Assign Items &middot; Groups Grid</div>'+
     '<div style="font-size:.78rem;color:var(--text3);margin-bottom:12px">Pick a Section &amp; optional Team, then tick any cell to register a Group (like "Salim &amp; Party") for a Group Item.</div>'+
     _sdFieldHTML('aggSec','Section','Type to search section...','')+
-    '<div class="team-only">'+_sdFieldHTML('aggTeam','Team (optional)','Type to search team, leave blank for all...','')+'</div>'+
+    _sdFieldHTML('aggTeam','Team (optional)','Type to search team, leave blank for all...','')+
     '<button class="btn btn-primary mt-6" onclick="aggLoadGrid()">Load Grid</button>'+
     '<div id="agg-grid-wrap" style="margin-top:12px"></div>'+
     '<button class="btn btn-secondary mt-10" onclick="closeModal()"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Done</button>',
@@ -3590,7 +3570,7 @@ function aggLoadGrid(){
   var items=DB.items().filter(function(i){return i.type==='group' && (i.section===section || isOpenSection(i.section));});
   if(!items.length) return toast('No group items in this section','error');
   if(!groups.length) return toast('No groups found for this filter. Create one via By Item, or Participants \u2192 Groups tab.','error');
-  var thead='<th class="team-only" style="position:sticky;left:0;background:var(--card);z-index:2;text-align:left;padding:8px;font-size:.72rem;min-width:150px;border-bottom:1px solid var(--border)">Group</th>'
+  var thead='<th style="position:sticky;left:0;background:var(--card);z-index:2;text-align:left;padding:8px;font-size:.72rem;min-width:150px;border-bottom:1px solid var(--border)">Group</th>'
     +items.map(function(it){var isOpenIt=it.section!==section&&isOpenSection(it.section);return '<th title="'+it.name+(isOpenIt?' (Open — '+it.section+')':'')+'" style="padding:8px 4px 10px;font-size:.7rem;font-weight:700;width:34px;min-width:34px;max-width:34px;border-bottom:1px solid var(--border);color:'+(isOpenIt?'var(--blue)':'var(--text2)')+';writing-mode:vertical-rl;transform:rotate(180deg);text-orientation:mixed;white-space:nowrap;text-align:left">'+it.name+'</th>';}).join('');
   var rows=groups.map(function(g){
     var cells=items.map(function(it){
@@ -3805,7 +3785,7 @@ function renderCodeDetailed(data){
         +'<td><b style="color:var(--accent);font-size:1.1rem">'+(m&&m.codeLetter?m.codeLetter:'?')+'</b></td>'
         +'<td style="font-weight:600">#'+p.chestNo+'</td>'
         +'<td>'+p.name+'</td>'
-        +'<td class="team-only" style="font-size:.78rem">'+p.team+'</td>'
+        +'<td style="font-size:.78rem">'+p.team+'</td>'
         +'<td><div style="border-bottom:1px solid var(--border);height:20px;margin:6px 10px"></div></td>'
         +'</tr>';
     }).join('');
@@ -3815,7 +3795,7 @@ function renderCodeDetailed(data){
       +'<div style="font-weight:800;color:var(--gold);font-size:1rem">'+item.name+'</div></div>'
       +stagePill+'</div>'
       +'<div style="overflow-x:auto"><table class="code-table" style="min-width:420px">'
-      +'<tr><th style="width:55px">Code</th><th style="width:85px">Chest No.</th><th>Name</th><th class="team-only">Group / Team</th><th style="width:110px;text-align:center">Signature</th></tr>'
+      +'<tr><th style="width:55px">Code</th><th style="width:85px">Chest No.</th><th>Name</th><th>Group / Team</th><th style="width:110px;text-align:center">Signature</th></tr>'
       +rows
       +'</table></div></div>';
   }).join('');
@@ -3864,7 +3844,7 @@ function printCodeDetailedFiltered(){
       +'<th style="padding:'+PS.hdrPad+';width:8%">Code</th>'
       +'<th style="padding:'+PS.hdrPad+';width:13%;text-align:center">Chest No.</th>'
       +'<th style="padding:'+PS.hdrPad+';width:28%">Name</th>'
-      +'<th class="team-only" style="padding:'+PS.hdrPad+';width:26%">Team / Group</th>'
+      +'<th style="padding:'+PS.hdrPad+';width:26%">Team / Group</th>'
       +'<th style="padding:'+PS.hdrPad+';width:25%;text-align:center">Signature</th>'
       +'</tr></thead><tbody>'
       +rows.map(function(r,ri){
@@ -3872,7 +3852,7 @@ function printCodeDetailedFiltered(){
           +'<td style="padding:'+PS.cellPad+';font-size:'+PS.codeSm+';font-weight:900;color:#000;height:'+PS.rowH+'">'+r.code+'</td>'
           +'<td style="padding:'+PS.cellPad+';text-align:center;font-weight:800;color:#222">#'+r.p.chestNo+_openSecSuffix(item,r.p.section)+'</td>'
           +'<td style="padding:'+PS.cellPad+';font-weight:800;color:#000">'+r.p.name+'</td>'
-          +'<td class="team-only" style="padding:'+PS.cellPad+';font-size:'+PS.countLbl+';font-weight:800;color:#222">'+r.p.team+'</td>'
+          +'<td style="padding:'+PS.cellPad+';font-size:'+PS.countLbl+';font-weight:800;color:#222">'+r.p.team+'</td>'
           +'<td style="padding:'+PS.cellPad+'">&nbsp;</td>'
           +'</tr>';
       }).join('')
@@ -4932,7 +4912,7 @@ function filterResultList(q, sec, flt){
       var rows=im.slice(0,5).map(function(m){
         var grp=item.type==='group'?groups.find(function(g){return g.groupChestNo===m.chestNo&&g.itemId===item.id;}):null;
         var p=participants.find(function(pt){return pt.chestNo===m.chestNo;});
-        var name=grp?grp.name:(p?p.name:'#'+m.chestNo), team=teamOf(grp?grp.team:(p?p.team:''));
+        var name=grp?grp.name:(p?p.name:'#'+m.chestNo), team=grp?grp.team:(p?p.team:'');
         var rk=m._rank||'-';
         var col=rk===1?'var(--gold)':rk===2?'#c0c0c0':rk===3?'#cd7f32':'var(--text)';
         return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">'
@@ -5086,7 +5066,7 @@ function _openResultModal(itemId, sec, flt){
     var grp=item.type==='group'?groups.find(function(g){return g.groupChestNo===m.chestNo&&g.itemId===itemId;}):null;
     var p=participants.find(function(pt){return pt.chestNo===m.chestNo;});
     var name=grp?grp.name:(p?p.name:'#'+m.chestNo);
-    var team=teamOf(grp?grp.team:(p?p.team:''));
+    var team=grp?grp.team:(p?p.team:'');
     var rk=m._rank||'-';
     var col=rk===1?'var(--gold)':rk===2?'#c0c0c0':rk===3?'#cd7f32':'var(--text)';
     return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">'
@@ -5153,7 +5133,7 @@ function _openCodeModal(itemId){
       return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);opacity:.65">'
         +'<div style="flex:1;min-width:0">'
         +'<div style="font-size:.88rem;font-weight:600;text-decoration:line-through;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(item.type==='group'?getGroupDisplayName(item.id,p.name):p.name)+'</div>'
-        +'<div style="font-size:.72rem;color:var(--text3)">#'+p.chestNo+teamDot(p.team)+' · <span style="color:#ff7070;font-weight:700">Absent</span></div>'
+        +'<div style="font-size:.72rem;color:var(--text3)">#'+p.chestNo+' · '+p.team+' · <span style="color:#ff7070;font-weight:700">Absent</span></div>'
         +'</div>'
         +'<input id="'+iid+'" type="text" maxlength="3" value="?" placeholder="?"'
         +' style="width:58px;text-align:center;font-weight:800;font-size:1rem;border:2px solid rgba(255,80,80,.5);border-radius:8px;background:rgba(255,80,80,.1);color:#ff7070;padding:6px 4px;outline:none;text-transform:uppercase;flex-shrink:0"'
@@ -5162,7 +5142,7 @@ function _openCodeModal(itemId){
     }
     return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">'
       +'<div style="flex:1;min-width:0"><div style="font-size:.88rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(item.type==='group'?getGroupDisplayName(item.id,p.name):p.name)+'</div>'
-      +'<div style="font-size:.72rem;color:var(--text3)">#'+p.chestNo+teamDot(p.team)+'</div></div>'
+      +'<div style="font-size:.72rem;color:var(--text3)">#'+p.chestNo+' · '+p.team+'</div></div>'
       +'<input id="'+iid+'" type="text" maxlength="3" value="'+code+'" placeholder="—"'
       +' style="width:58px;text-align:center;font-weight:800;font-size:1rem;border:2px solid '+(miss?'rgba(255,80,80,.4)':'var(--accent)44')+';border-radius:8px;background:'+(miss?'rgba(255,80,80,.08)':'var(--accent)11')+';color:'+(miss?'#ff7070':'var(--accent)')+';padding:6px 4px;outline:none;text-transform:uppercase;flex-shrink:0"'
       +' oninput="this.value=this.value.toUpperCase();liveCheckCodeDup(this,'+item.id+','+p.chestNo+');window._tempSaveCB=function(){saveItemCodes('+item.id+',null,true);};_setPageUnsaved(true,\'Code Letters\')"'
@@ -5293,7 +5273,7 @@ function renderTeamPoints(data){
       </div>
     </div>
     <table class="pts-table">
-      <tr><th>#</th><th class="team-only">Team</th>${showRanks?'<th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th>A+</th>':''}<th>Points</th></tr>
+      <tr><th>#</th><th>Team</th>${showRanks?'<th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th>A+</th>':''}<th>Points</th></tr>
       ${sorted.map(([name,pts],idx)=>`
       <tr>
         <td><div class="rank-badge rank-${idx<3?idx+1:'other'}" style="width:24px;height:24px;font-size:.72rem">${idx+1}</div></td>
@@ -5326,7 +5306,7 @@ function renderSectionPoints(){
     <div class="card" style="overflow-x:auto;margin-bottom:12px">
       <div class="card-header"><div class="card-title"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6l2 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg> ${section}</div><button class="btn btn-primary btn-sm" onclick="printSectionPoints('${section}')"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg></button></div>
       <table class="pts-table">
-        <tr><th>#</th><th class="team-only">Team</th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th>Pts</th></tr>
+        <tr><th>#</th><th>Team</th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th>Pts</th></tr>
         ${sectionData.map((d,idx)=>`
         <tr>
           <td><div class="rank-badge rank-${idx<3?idx+1:'other'}" style="width:22px;height:22px;font-size:.68rem">${idx+1}</div></td>
@@ -5356,7 +5336,7 @@ function renderPoints(){
     <div style="font-size:.78rem;color:var(--text2)"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><circle cx="12" cy="17" r="0.5" fill="currentColor"/></svg>️ Points are based on <b style="color:var(--accent)">${declared} declared</b> events.</div>
   </div>
   <div class="menu-grid">
-    <div class="menu-card team-only" onclick="navigate('teamPoints')">
+    <div class="menu-card" onclick="navigate('teamPoints')">
       <div class="mc-icon">${svgTeamPts}</div>
       <div class="mc-title">Team Points</div><div class="mc-sub">Overall standings</div>
     </div>
@@ -5368,7 +5348,7 @@ function renderPoints(){
       <div class="mc-icon">${svgCert}</div>
       <div class="mc-title">Certificate</div><div class="mc-sub">Generate certs</div>
     </div>
-    <div class="menu-card team-only" onclick="navigate('sectionPoints')">
+    <div class="menu-card" onclick="navigate('sectionPoints')">
       <div class="mc-icon">${svgSection}</div>
       <div class="mc-title">Section Wise</div><div class="mc-sub">Points by section</div>
     </div>
@@ -5438,19 +5418,19 @@ function renderIndividualPoints(data){
       <div style="font-size:2rem"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M5 4H3v2a4 4 0 0 0 4 4"/><path d="M19 4h2v2a4 4 0 0 1-4 4"/></svg></div>
       <div style="flex:1"><div style="font-size:.68rem;color:var(--text2);text-transform:uppercase;letter-spacing:1px">${activeTab==='stage'?'On-Stage Champion':activeTab==='offstage'?'Off-Stage Champion':'Overall Individual Champion'}</div>
       <div style="font-size:1.1rem;font-weight:800;color:var(--gold)">${current[0].p.name}</div>
-      <div style="font-size:.75rem;color:var(--text2)">${isIndiv()?'':current[0].p.team+' · '}${current[0].p.section} · ${current[0][ptKey]} pts</div></div>
+      <div style="font-size:.75rem;color:var(--text2)">${current[0].p.team} · ${current[0].p.section} · ${current[0][ptKey]} pts</div></div>
       <button class="btn btn-secondary btn-sm btn-icon" onclick="shareIndvChampionPoster('${activeSection}','${activeTab}')" title="Share Champion Poster"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
     </div>
   </div>`:''}
   ${current.length===0?'<div style="text-align:center;padding:30px;color:var(--text3)">No points yet — declare results first</div>':
     `<div class="card" style="overflow-x:auto">
     <table class="pts-table">
-      <tr><th>#</th><th>Name</th><th class="team-only">Group</th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th>Pts</th></tr>
+      <tr><th>#</th><th>Name</th><th>Group</th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="15" r="6"/><path d="M12 12l1.5 3-1.5 1-1.5-1Z"/><path d="M8.5 9 6 3"/><path d="M15.5 9 18 3"/></svg></th><th>Pts</th></tr>
       ${current.map((x,idx)=>`
       <tr>
         <td><div class="rank-badge rank-${idx<3?idx+1:'other'}" style="width:22px;height:22px;font-size:.68rem">${idx+1}</div></td>
         <td style="font-size:.82rem;font-weight:700">${x.p.name}<div style="font-size:.68rem;color:var(--text3)">#${x.p.chestNo} · ${x.p.section}</div></td>
-        <td class="team-only" style="font-size:.75rem">${x.p.team}</td>
+        <td style="font-size:.75rem">${x.p.team}</td>
         <td style="color:var(--gold)">${x.r1}</td><td style="color:#c0c0c0">${x.r2}</td><td style="color:#cd7f32">${x.r3}</td>
         <td style="font-weight:800;color:var(--accent)">${x[ptKey]}</td>
       </tr>`).join('')}
@@ -5507,7 +5487,7 @@ function renderIndividualDetailed(data){
     }).join('');
     if(!rows||total===0) return '';
     return '<div class="card indv-det-card" data-name="'+p.name.toLowerCase()+'" data-team="'+(p.team||'').toLowerCase()+'"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
-      +'<div><div style="font-weight:700">'+p.name+'</div><div style="font-size:.72rem;color:var(--text3)">#'+p.chestNo+teamDot(p.team)+'</div></div>'
+      +'<div><div style="font-weight:700">'+p.name+'</div><div style="font-size:.72rem;color:var(--text3)">#'+p.chestNo+' &middot; '+p.team+'</div></div>'
       +'<div style="font-size:1.1rem;font-weight:900;color:var(--accent)">'+total+' pts</div></div>'+rows+'</div>';
   }).filter(Boolean).join('');
   return tabs+sortBtns+'<div id="indv-det-list">'+(cards||'<div style="text-align:center;padding:30px;color:var(--text3)">No individual points yet</div>')+'</div>';
@@ -5560,7 +5540,7 @@ function renderWinnerList(data){
       var grp=item.type==='group'?groups.find(function(g){return g.groupChestNo===m.chestNo&&g.itemId===item.id;}):null;
       var p=participants.find(function(pt){return pt.chestNo===m.chestNo;});
       var name=grp?grp.name:(p?p.name:'#'+m.chestNo);
-      var team=teamOf(grp?grp.team:(p?p.team:''));
+      var team=grp?grp.team:(p?p.team:'');
       return '<div style="display:flex;align-items:center;gap:10px;padding:6px 0'+(idx<show.length-1?';border-bottom:1px solid rgba(255,215,0,.1)':'')+'">'
         +'<div class="rank-badge '+(rankCls[rk]||'rank-other')+'" style="width:28px;height:28px;font-size:.72rem">'+(rankLabel[rk]||rk+'th')+'</div>'
         +'<div style="flex:1"><div style="font-size:.88rem;font-weight:700;color:'+col+'">'+name+'</div>'
@@ -5725,7 +5705,7 @@ function printIDCardsWithLayout(layoutKey){
     return buildCard(
       'linear-gradient(150deg,#1a0d30 0%,#2d1060 100%)',
       chestBadge, photoHtml,
-      p.name, teamOf(p.team), p.section,
+      p.name, p.team, p.section,
       'Events', eventsStr, '', footer
     );
   }
@@ -5749,7 +5729,7 @@ function printIDCardsWithLayout(layoutKey){
     return buildCard(
       'linear-gradient(150deg,#0e1f38 0%,#1a2f5a 100%)',
       chestBadge, photoHtml,
-      g.name, teamOf(g.team), g.section,
+      g.name, g.team, g.section,
       'Items', eventsStr, extra, footer
     );
   }
@@ -5883,7 +5863,7 @@ function renderCertificates(){
     winners.map((w,i)=>`
     <div class="list-item" onclick="showCertificate(${i})" style="cursor:pointer">
       <div class="rank-badge rank-${w.rank<=3?w.rank:'other'}">${w.rank}</div>
-      <div class="list-info"><div class="list-title">${w.participant.name}</div><div class="list-sub">${w.item.name} · ${w.item.section}${teamDot(w.participant.team)}</div></div>
+      <div class="list-info"><div class="list-title">${w.participant.name}</div><div class="list-sub">${w.item.name} · ${w.item.section} · ${w.participant.team}</div></div>
       <span style="color:var(--text3)"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></svg></span>
     </div>`).join('')}`;
 }
@@ -5900,7 +5880,7 @@ function showCertificate(idx){
     <div style="font-size:.78rem;color:#555;margin-bottom:16px">${cfg.institution}</div>
     <p style="color:#333">This is to certify that</p>
     <div class="cert-name">${w.participant.name}</div>
-    <p class="team-only" style="color:#333">representing <b>${w.participant.team}</b></p>
+    <p style="color:#333">representing <b>${w.participant.team}</b></p>
     <p style="color:#333;margin-top:8px">has won <b>${ranks[w.rank-1]||w.rank+'th'} Place</b> in</p>
     <p style="font-size:1.1rem;font-weight:700;color:#1a0d30;margin:6px 0">${w.item.name}</p>
     <p style="font-size:.78rem;color:#666">${w.item.section} · Marks: ${w.marks.total} · Grade: ${w.marks.grade}</p>
@@ -5923,7 +5903,7 @@ function printCertificate(idx){
     <p style="color:#555;font-size:.9rem">${cfg.institution}</p><hr style="border-color:gold;margin:16px 0">
     <p style="color:#333">This is to certify that</p>
     <div class="name">${w.participant.name}</div>
-    <p class="team-only" style="color:#333">representing <b>${w.participant.team}</b></p>
+    <p style="color:#333">representing <b>${w.participant.team}</b></p>
     <p style="margin-top:10px;color:#333">has won <b>${ranks[w.rank-1]||w.rank+'th'} Place</b> in</p>
     <div class="event">${w.item.name}</div>
     <p style="font-size:.85rem;color:#555">${w.item.section} Category</p>
@@ -6041,7 +6021,6 @@ function openPrint(html){
     +'<button class="ptbtn ptbtn-c" onclick="window.close()"><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Close</button>'
     +'</div>';
 
-  if(isIndiv()) css+='.team-only,.col-team{display:none!important}';
   var fullHtml='<!DOCTYPE html><html><head><meta charset="utf-8">'
     +'<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">'
     +'<style>'+css+'</style>'
@@ -6079,10 +6058,10 @@ function printReport(type){
   var PS=PSZ();
   var html=printHeader(cfg);
   if(type==='participants'){
-    var teams=isIndiv()?DB.sections().map(function(s){return {name:s};}):DB.teams();
+    var teams=DB.teams();
     var ptFirst=true;
     teams.forEach(function(team){
-      var tp=participants.filter(function(p){return (isIndiv()?p.section:p.team)===team.name;}).sort(function(a,b){return a.chestNo-b.chestNo;});
+      var tp=participants.filter(function(p){return p.team===team.name;}).sort(function(a,b){return a.chestNo-b.chestNo;});
       if(!tp.length) return;
       // Each team always starts on its own page
       html+='<div style="'+(ptFirst?'':'page-break-before:always;')+'padding-top:2px">';
@@ -6161,7 +6140,7 @@ function printReport(type){
         +'<th style="padding:'+PS.hdrPad+';width:80px">Code</th>'
         +'<th style="padding:'+PS.hdrPad+'">Name</th>'
         +'<th style="padding:'+PS.hdrPad+';width:105px;text-align:center">Chest No</th>'
-        +'<th class="team-only" style="padding:'+PS.hdrPad+'">Team</th>'
+        +'<th style="padding:'+PS.hdrPad+'">Team</th>'
         +'<th style="padding:'+PS.hdrPad+';width:130px;text-align:center">Signature</th>'
         +'</tr></thead><tbody>'
         +rows.map(function(r,ri){
@@ -6169,7 +6148,7 @@ function printReport(type){
             +'<td style="padding:'+PS.cellPad+';font-size:'+PS.code+';font-weight:900;color:#000">'+r.code+'</td>'
             +'<td style="padding:'+PS.cellPad+';font-weight:800;color:#000">'+r.name+'</td>'
             +'<td style="padding:'+PS.cellPad+';text-align:center;font-weight:900;color:#222">#'+r.chestNo+'</td>'
-            +'<td class="team-only" style="padding:'+PS.cellPad+';font-size:'+PS.countLbl+';font-weight:800;color:#222">'+r.team+'</td>'
+            +'<td style="padding:'+PS.cellPad+';font-size:'+PS.countLbl+';font-weight:800;color:#222">'+r.team+'</td>'
             +'<td style="padding:'+PS.cellPad+';border-bottom:1px solid #ddd">&nbsp;</td>'
             +'</tr>';
         }).join('')+'</tbody></table></div>';
@@ -6184,11 +6163,11 @@ function printReport(type){
         var im=marks.filter(function(m){return m.itemId===item.id&&m.total>0;}).sort(function(a,b){return b.total-a.total;});
         applyDenseRank(im);
         html+='<p style="font-weight:700;margin-top:10px">'+item.name+(item.declared?' <svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>':'')+'</p>'
-          +'<table><tr><th>Rank</th><th>Name</th><th class="team-only">Team</th><th>Points</th><th>Grade</th></tr>'
+          +'<table><tr><th>Rank</th><th>Name</th><th>Team</th><th>Points</th><th>Grade</th></tr>'
           +im.filter(function(m){return m._rank<=3;}).map(function(m){
             var grp=item.type==='group'?groups.find(function(g){return g.groupChestNo===m.chestNo&&g.itemId===item.id;}):null;
             var p=participants.find(function(pt){return pt.chestNo===m.chestNo;});
-            return '<tr><td>'+m._rank+'</td><td>'+(grp?grp.name:(p?p.name:'?'))+'</td><td class="team-only">'+(grp?grp.team:(p?p.team:'?'))+'</td><td>'+(m.point||0)+'</td><td>'+m.grade+'</td></tr>';
+            return '<tr><td>'+m._rank+'</td><td>'+(grp?grp.name:(p?p.name:'?'))+'</td><td>'+(grp?grp.team:(p?p.team:'?'))+'</td><td>'+(m.point||0)+'</td><td>'+m.grade+'</td></tr>';
           }).join('')+'</table>';
       });
     });
@@ -6198,14 +6177,14 @@ function printReport(type){
 
 function printTeamPoints(){
   const cfg=DB.config(), tp=calcTeamPoints(), sorted=Object.entries(tp).sort((a,b)=>b[1].total-a[1].total);
-  let html=printHeader(cfg)+`<h2><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> Team Points - Overall Standings</h2><table><tr><th>Rank</th><th class="team-only">Team</th><th>1st</th><th>2nd</th><th>3rd</th><th>A+</th><th>Total</th></tr>
+  let html=printHeader(cfg)+`<h2><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg> Team Points - Overall Standings</h2><table><tr><th>Rank</th><th>Team</th><th>1st</th><th>2nd</th><th>3rd</th><th>A+</th><th>Total</th></tr>
   ${sorted.map(([name,pts],i)=>`<tr><td>${i+1}</td><td><b>${name}</b></td><td>${pts.r1}</td><td>${pts.r2}</td><td>${pts.r3}</td><td>${pts.aplus}</td><td><b>${pts.total}</b></td></tr>`).join('')}</table>`;
   openPrint(html);
 }
 function printSectionPoints(section){
   const cfg=DB.config(), tp=calcTeamPoints();
   const data=Object.entries(tp).map(([name,pts])=>({name,pts:pts.sections[section]||{total:0,r1:0,r2:0,r3:0}})).sort((a,b)=>b.pts.total-a.pts.total);
-  let html=printHeader(cfg)+`<h2><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6l2 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg> ${section} - Section Points</h2><table><tr><th>Rank</th><th class="team-only">Team</th><th>1st</th><th>2nd</th><th>3rd</th><th>Total</th></tr>
+  let html=printHeader(cfg)+`<h2><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6l2 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg> ${section} - Section Points</h2><table><tr><th>Rank</th><th>Team</th><th>1st</th><th>2nd</th><th>3rd</th><th>Total</th></tr>
   ${data.map((d,i)=>`<tr><td>${i+1}</td><td><b>${d.name}</b></td><td>${d.pts.r1}</td><td>${d.pts.r2}</td><td>${d.pts.r3}</td><td><b>${d.pts.total}</b></td></tr>`).join('')}</table>`;
   openPrint(html);
 }
@@ -6227,8 +6206,8 @@ function printIndvPoints(section){
     return {p:p,total:total,ap:ap,a:a,bp:bp,b:b,c:cc};
   }).filter(function(x){return x.total>0;}).sort(function(a,b){return b.total-a.total;});
   var html=printHeader(DB.config())+'<h2><svg viewBox="0 0 24 24" style="width:1em;height:1em;vertical-align:-0.15em;flex-shrink:0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Individual Points'+(section!=='All'?' - '+section:'')+'</h2>'
-    +'<table><tr><th>Rank</th><th>Name</th><th class="team-only">Team</th><th>A+</th><th>A</th><th>B+</th><th>B</th><th>C</th><th>Total</th></tr>'
-    +data.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+x.p.name+'</td><td class="team-only">'+x.p.team+'</td><td>'+x.ap+'</td><td>'+x.a+'</td><td>'+x.bp+'</td><td>'+x.b+'</td><td>'+x.c+'</td><td><b>'+x.total+'</b></td></tr>';}).join('')
+    +'<table><tr><th>Rank</th><th>Name</th><th>Team</th><th>A+</th><th>A</th><th>B+</th><th>B</th><th>C</th><th>Total</th></tr>'
+    +data.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+x.p.name+'</td><td>'+x.p.team+'</td><td>'+x.ap+'</td><td>'+x.a+'</td><td>'+x.bp+'</td><td>'+x.b+'</td><td>'+x.c+'</td><td><b>'+x.total+'</b></td></tr>';}).join('')
     +'</table>';
   openPrint(html);
 }
@@ -6248,7 +6227,7 @@ function printIndvDetailed(section){
       return {item:item,m:m,pts:pts};
     });
     if(rows.every(function(r){return !r.m||r.m.total===0;})) return;
-    html+='<p style="font-weight:700;margin-top:14px">'+p.name+' #'+p.chestNo+teamDot(p.team)+'</p>'
+    html+='<p style="font-weight:700;margin-top:14px">'+p.name+' #'+p.chestNo+' &middot; '+p.team+'</p>'
       +'<table><tr><th class="col-name">Item</th><th class="col-grade">Grade</th><th class="col-pct">%</th><th class="col-pts">Points</th></tr>'
       +rows.map(function(r){return '<tr><td>'+r.item.name+'</td><td>'+(r.m?r.m.grade:'-')+'</td><td>'+(r.m?Math.round(r.m.pct||0)+'%':'-')+'</td><td>'+(r.pts||'-')+'</td></tr>';}).join('')
       +'<tr style="font-weight:800"><td colspan="3">Total</td><td>'+total+'</td></tr></table>';
@@ -6269,11 +6248,11 @@ function printWinnerList(section, firstOnly){
     if(!show.length) return;
     var rankLabel={1:'1st',2:'2nd',3:'3rd'};
     html+='<p style="font-weight:800;margin-top:14px">'+item.name+' <span style="color:#333">('+item.section+')</span></p>'
-      +'<table><tr><th style="width:10%">Rank</th><th class="col-name">Name</th><th class="team-only" class="col-team">Team</th><th class="col-pts">Points</th><th class="col-grade">Grade</th></tr>'
+      +'<table><tr><th style="width:10%">Rank</th><th class="col-name">Name</th><th class="col-team">Team</th><th class="col-pts">Points</th><th class="col-grade">Grade</th></tr>'
       +show.map(function(m){
         var grp=item.type==='group'?groups.find(function(g){return g.groupChestNo===m.chestNo&&g.itemId===item.id;}):null;
         var p=participants.find(function(pt){return pt.chestNo===m.chestNo;});
-        return '<tr><td>'+(rankLabel[m._r]||m._r+'th')+'</td><td class="col-name">'+(grp?grp.name:(p?p.name:''))+'</td><td class="team-only" class="col-team">'+(grp?grp.team:(p?p.team:''))+'</td><td class="col-pts">'+(m.point||0)+'</td><td class="col-grade">'+m.grade+'</td></tr>';
+        return '<tr><td>'+(rankLabel[m._r]||m._r+'th')+'</td><td class="col-name">'+(grp?grp.name:(p?p.name:''))+'</td><td class="col-team">'+(grp?grp.team:(p?p.team:''))+'</td><td class="col-pts">'+(m.point||0)+'</td><td class="col-grade">'+m.grade+'</td></tr>';
       }).join('')+'</table>';
   });
   openPrint(html);
@@ -6386,7 +6365,7 @@ function printCodeDetailed(){
       + '<th style="padding:'+PS.hdrPad+';width:10%">Code</th>'
       + '<th style="padding:'+PS.hdrPad+';width:14%;text-align:center">Chest No.</th>'
       + '<th style="padding:'+PS.hdrPad+';width:27%">Name</th>'
-      + '<th class="team-only" style="padding:'+PS.hdrPad+';width:26%">Team / Group</th>'
+      + '<th style="padding:'+PS.hdrPad+';width:26%">Team / Group</th>'
       + '<th style="padding:'+PS.hdrPad+';width:23%;text-align:center">Signature</th>'
       + '</tr></thead>'
       + '<tbody>'+rows.map(function(r,ri){
@@ -6395,7 +6374,7 @@ function printCodeDetailed(){
             +'<td style="padding:'+PS.cellPad+';font-size:'+PS.codeSm+';font-weight:900;color:#000;height:'+PS.rowH+'">'+code+'</td>'
             +'<td style="padding:'+PS.cellPad+';text-align:center;font-weight:900;color:#222">#'+p.chestNo+_openSecSuffix(item,p.section)+'</td>'
             +'<td style="padding:'+PS.cellPad+';font-weight:800;color:#000">'+p.name+'</td>'
-            +'<td class="team-only" style="padding:'+PS.cellPad+';font-size:'+PS.countLbl+';font-weight:800;color:#222">'+p.team+'</td>'
+            +'<td style="padding:'+PS.cellPad+';font-size:'+PS.countLbl+';font-weight:800;color:#222">'+p.team+'</td>'
             +'<td style="padding:'+PS.cellPad+';border-bottom:1px solid #ddd">&nbsp;</td>'
             +'</tr>';
         }).join('')
@@ -7060,7 +7039,7 @@ function shareResultImage(itemId){
       var grp=item.type==='group'?groups.find(function(g){return g.groupChestNo===m.chestNo&&g.itemId===itemId;}):null;
       var p=participants.find(function(pt){return pt.chestNo===m.chestNo;});
       var name=grp?grp.name:(p?p.name:'#'+m.chestNo);
-      var team=teamOf(grp?grp.team:(p?p.team:''));
+      var team=grp?grp.team:(p?p.team:'');
       var code=m.codeLetter||'';
       var rk=m._rank||i+1; var ri=Math.min(rk-1,4);
       var rowY=HEADER_H+(i*ROW_H), rowCY=rowY+ROW_H/2;
@@ -7368,14 +7347,14 @@ function _genPublicPoster(item, top, cfg, resultLabel, logoImg, cb) {
         try {
           var grps = DB.groups();
           var gFound = grps.find(function(g) { return g.groupChestNo === m.chestNo && g.itemId === item.id; });
-          if (gFound) { name = gFound.name; team = teamOf(gFound.team); }
+          if (gFound) { name = gFound.name; team = gFound.team || ''; }
           else { name = 'Group #' + (m.chestNo || ''); }
         } catch(e) { name = '#' + (m.chestNo || ''); }
       } else {
         try {
           var ps = DB.participants();
           var pFound = ps.find(function(px) { return px.chestNo === m.chestNo; });
-          if (pFound) { name = pFound.name; team = teamOf(pFound.team); photoSrc = pFound.photo||null; }
+          if (pFound) { name = pFound.name; team = pFound.team || ''; photoSrc = pFound.photo||null; }
           else { name = '#' + m.chestNo; }
         } catch(e) { name = '#' + (m.chestNo || ''); }
       }
@@ -7811,7 +7790,7 @@ function shareIndvChampionPoster(section, tab){
       ctx.shadowBlur=0;
       // Team · section
       ctx.font='14px "Segoe UI",Arial,sans-serif'; ctx.fillStyle='rgba(200,185,255,0.75)';
-      ctx.fillText([teamOf(champion.p.team),champion.p.section].filter(Boolean).join(' \xb7 '),W/2,cY,W-PAD*3); cY+=26;
+      ctx.fillText(champion.p.team+(champion.p.section?' \xb7 '+champion.p.section:''),W/2,cY,W-PAD*3); cY+=26;
       // Points badge
       var ptStr=(champion[ptKey]||0)+' Points';
       ctx.font='bold 17px "Segoe UI",Arial,sans-serif'; ctx.fillStyle='#f0a500';
