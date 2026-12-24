@@ -1,0 +1,62 @@
+/* Public display premium stage: always cinematic, independent of admin light/dark theme */
+#publicViewScreen{isolation:isolate;background:radial-gradient(ellipse at 50% -10%,#44236b 0%,#130b2b 45%,#080716 100%)!important;color:#fff}
+#publicViewScreen:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.16;background-image:repeating-linear-gradient(125deg,transparent 0 22px,rgba(255,255,255,.09) 23px,transparent 24px),radial-gradient(circle at 20% 10%,#fff 0 1px,transparent 2px);background-size:auto,34px 34px}
+#publicViewScreen .pv-poster{background:radial-gradient(ellipse at 50% 0%,rgba(122,62,182,.23),transparent 62%),linear-gradient(155deg,#1a1032,#0d0a1d)!important}
+#publicViewScreen .pv-poster-title{font-weight:950;letter-spacing:-.035em;text-shadow:0 5px 26px rgba(250,195,93,.22);background:linear-gradient(105deg,#fff5d9,#f3d18b,#fff,#e5b959);background-size:220% auto;-webkit-background-clip:text;background-clip:text}
+#publicViewScreen .pv-podium{gap:clamp(9px,2vw,30px);align-items:flex-end}
+#publicViewScreen .pv-podium-slot{min-width:0;flex:0 1 auto}
+#publicViewScreen .pv-podium-card{border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.025));box-shadow:inset 0 1px 0 #ffffff38,0 22px 55px #0008;backdrop-filter:blur(15px)}
+#publicViewScreen .pv-podium-1 .pv-podium-card{border:2px solid #f5ca61;background:radial-gradient(ellipse at 50% 0%,rgba(255,219,108,.3),transparent 80%),linear-gradient(150deg,rgba(107,70,19,.55),rgba(34,23,49,.75));box-shadow:0 0 0 5px #f5ca6114,0 20px 65px #e9b64a35,inset 0 1px 0 #fff6}
+#publicViewScreen .pv-podium-2 .pv-podium-card{border:1.5px solid #cbd9ed;background:linear-gradient(145deg,rgba(193,212,235,.2),rgba(39,48,72,.5))}
+#publicViewScreen .pv-podium-3 .pv-podium-card{border:1.5px solid #db9b6c;background:linear-gradient(145deg,rgba(207,124,74,.22),rgba(58,31,45,.55))}
+#publicViewScreen .pv-podium-name{color:#fff!important;text-shadow:0 2px 12px #0008;overflow-wrap:anywhere}
+#publicViewScreen .pv-podium-team{color:#e4d6f7!important}
+#publicViewScreen .pv-podium-marks{border-radius:99px;font-variant-numeric:tabular-nums}
+#publicViewScreen .pv-top-card{border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.035));box-shadow:inset 0 1px 0 #ffffff30,0 20px 45px #0007}
+#publicViewScreen .pv-top-name{color:#fff!important;text-shadow:0 2px 12px #0008}
+#publicViewScreen .pv-poster-headtext{max-width:min(90vw,920px)}
+#publicViewScreen .pv-poster-festname{font-weight:950;letter-spacing:-.025em}
+@media(max-width:680px){#publicViewScreen .pv-podium{gap:8px}#publicViewScreen .pv-podium-card{min-width:0!important;padding:12px 9px!important}#publicViewScreen .pv-podium-1 .pv-podium-card{padding:16px 10px!important}#publicViewScreen .pv-podium-name{font-size:clamp(.7rem,3vw,1.1rem)!important}#publicViewScreen .pv-podium-team{font-size:.65rem}}
+@media(prefers-reduced-motion:reduce){#publicViewScreen:before,#publicViewScreen .pv-poster-title,#publicViewScreen .pv-podium-card:before{animation:none!important}}
+
+/* Champion Spotlight: first place above second/third, larger portrait and name */
+#publicViewScreen .pv-podium{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"champion champion" "runner bronze";align-items:stretch;justify-items:center;gap:clamp(10px,2.2vw,28px);width:min(100%,940px);margin:0 auto}
+#publicViewScreen .pv-podium-slot{width:100%;min-width:0;max-width:420px;align-items:stretch}
+#publicViewScreen .pv-podium-1{grid-area:champion;max-width:530px}
+#publicViewScreen .pv-podium-2{grid-area:runner}
+#publicViewScreen .pv-podium-3{grid-area:bronze}
+#publicViewScreen .pv-podium-card{min-width:0!important;width:100%;height:100%;padding:clamp(12px,2vw,24px)!important}
+#publicViewScreen .pv-podium-1 .pv-podium-card{padding:clamp(18px,2.8vw,32px)!important;border-width:2px}
+#publicViewScreen .pv-podium-1 .pv-avatar,
+#publicViewScreen .pv-podium-1 .pv-avatar-img,
+#publicViewScreen .pv-podium-1 .pv-avatar-initials{width:clamp(108px,14vw,172px)!important;height:clamp(108px,14vw,172px)!important}
+#publicViewScreen .pv-podium-2 .pv-avatar,
+#publicViewScreen .pv-podium-2 .pv-avatar-img,
+#publicViewScreen .pv-podium-2 .pv-avatar-initials,
+#publicViewScreen .pv-podium-3 .pv-avatar,
+#publicViewScreen .pv-podium-3 .pv-avatar-img,
+#publicViewScreen .pv-podium-3 .pv-avatar-initials{width:clamp(70px,9vw,112px)!important;height:clamp(70px,9vw,112px)!important}
+#publicViewScreen .pv-podium-1 .pv-podium-name{font-size:clamp(1.45rem,3.1vw,2.35rem)!important;line-height:1.15}
+#publicViewScreen .pv-podium-2 .pv-podium-name,
+#publicViewScreen .pv-podium-3 .pv-podium-name{font-size:clamp(.95rem,2vw,1.45rem)!important;line-height:1.2}
+#publicViewScreen .pv-podium-1 .pv-podium-medal{font-size:clamp(2.5rem,4vw,3.8rem)!important}
+#publicViewScreen .pv-podium-1 .pv-podium-team{font-size:clamp(.8rem,1.6vw,1.08rem)!important}
+#publicViewScreen .pv-podium-1 .pv-podium-marks{font-size:1.05rem!important}
+#publicViewScreen .pv-avatar-img{object-fit:cover;object-position:center 25%}
+@media(max-width:540px){#publicViewScreen .pv-podium{gap:9px}#publicViewScreen .pv-podium-1 .pv-avatar,#publicViewScreen .pv-podium-1 .pv-avatar-img,#publicViewScreen .pv-podium-1 .pv-avatar-initials{width:100px!important;height:100px!important}#publicViewScreen .pv-podium-2 .pv-avatar,#publicViewScreen .pv-podium-2 .pv-avatar-img,#publicViewScreen .pv-podium-2 .pv-avatar-initials,#publicViewScreen .pv-podium-3 .pv-avatar,#publicViewScreen .pv-podium-3 .pv-avatar-img,#publicViewScreen .pv-podium-3 .pv-avatar-initials{width:68px!important;height:68px!important}#publicViewScreen .pv-podium-1 .pv-podium-name{font-size:1.4rem!important}}
+@media(max-height:650px) and (min-width:700px){#publicViewScreen .pv-podium-1 .pv-avatar,#publicViewScreen .pv-podium-1 .pv-avatar-img,#publicViewScreen .pv-podium-1 .pv-avatar-initials{width:95px!important;height:95px!important}#publicViewScreen .pv-podium-2 .pv-avatar,#publicViewScreen .pv-podium-2 .pv-avatar-img,#publicViewScreen .pv-podium-2 .pv-avatar-initials,#publicViewScreen .pv-podium-3 .pv-avatar,#publicViewScreen .pv-podium-3 .pv-avatar-img,#publicViewScreen .pv-podium-3 .pv-avatar-initials{width:65px!important;height:65px!important}}
+
+/* Joint winners: never overlap two first/second/third place cards */
+#publicViewScreen .pv-podium{display:flex!important;flex-direction:column;align-items:center;gap:clamp(10px,2vh,22px);width:min(100%,1100px)}
+#publicViewScreen .pv-rank-group{width:100%;display:flex;flex-direction:column;align-items:center;gap:7px}
+#publicViewScreen .pv-rank-cards{width:100%;display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:clamp(8px,1.5vw,18px)}
+#publicViewScreen .pv-rank-group-1 .pv-rank-cards{max-width:1000px}
+#publicViewScreen .pv-rank-group-2 .pv-rank-cards,#publicViewScreen .pv-rank-group-3 .pv-rank-cards{max-width:900px}
+#publicViewScreen .pv-rank-group .pv-podium-slot{flex:1 1 160px;max-width:380px;width:auto}
+#publicViewScreen .pv-rank-group-1 .pv-podium-slot{flex-basis:240px;max-width:480px}
+#publicViewScreen .pv-rank-group-1 .pv-rank-cards:has(> :only-child) .pv-podium-slot{max-width:530px}
+#publicViewScreen .pv-rank-group-2 .pv-podium-slot,#publicViewScreen .pv-rank-group-3 .pv-podium-slot{flex-basis:170px}
+#publicViewScreen .pv-tie-label{color:#f6d58e;letter-spacing:.14em;font-size:clamp(.64rem,1.4vw,.85rem);font-weight:900;text-shadow:0 2px 8px #0008}
+#publicViewScreen .pv-rank-tied .pv-podium-1 .pv-avatar,#publicViewScreen .pv-rank-tied .pv-podium-1 .pv-avatar-img,#publicViewScreen .pv-rank-tied .pv-podium-1 .pv-avatar-initials{width:clamp(78px,10vw,130px)!important;height:clamp(78px,10vw,130px)!important}
+#publicViewScreen .pv-rank-tied .pv-podium-1 .pv-podium-name{font-size:clamp(1.08rem,2.2vw,1.8rem)!important}
+@media(max-width:520px){#publicViewScreen .pv-rank-group .pv-podium-slot{flex-basis:calc(50% - 8px);min-width:0}#publicViewScreen .pv-rank-group-1 .pv-podium-slot{flex-basis:calc(50% - 8px)}#publicViewScreen .pv-rank-cards{gap:7px}#publicViewScreen .pv-rank-tied .pv-podium-1 .pv-avatar,#publicViewScreen .pv-rank-tied .pv-podium-1 .pv-avatar-img,#publicViewScreen .pv-rank-tied .pv-podium-1 .pv-avatar-initials{width:76px!important;height:76px!important}}

@@ -130,7 +130,7 @@ function players(t){
 }
 function draw(){
   var h='';
-  if(view==='start') h='<div class="hero"><h1>🏆 Winzera</h1><small>Choose how to continue</small></div>'+btn('fest','Fest Manager (Admin)','p f')+btn('league','Individual League','f');
+  if(view==='start') h='<div class="hero"><h1>🏆 Winzera</h1><small>Choose how to continue</small></div>'+btn('fest','Fest Manager','p f')+btn('league','Individual League','f');
   if(view==='home') h='<header><h1>Individual League</h1>'+btn('exit','Exit')+'</header>'+btn('new','+ New Tournament','p f')
     +(D.map(function(t,i){return btn('open',esc(t.name)+'<br><small>'+({league:'League',ko:'Knockout',groups:'Groups + Knockout'})[t.type]+' · '+t.n.length+' players</small>','c',i);}).join('')||'<p><small>No tournaments yet.</small></p>')
     +'<nav>'+btn('backup','Backup')+btn('restore','Restore')+'</nav><input type="file" id="lfile" accept=".json" hidden>';
@@ -158,9 +158,9 @@ function share(){
 }
 function space(v){try{v?localStorage.setItem(S,v):localStorage.removeItem(S);}catch(e){}}
 function act(a,v){
-  if(a==='fest'){el.remove();return;}
+  if(a==='fest'){space('fest');el.remove();return;}
   if(a==='league'){space('league');view='home';}
-  else if(a==='exit'){space('');view='start';}
+  else if(a==='exit'||a==='switch'){space('');view='start';if(!el.isConnected)document.body.appendChild(el);}
   else if(a==='new'||a==='home') view=a;
   else if(a==='create') return create();
   else if(a==='open'){cur=+v;view='t';tab='m';}
@@ -180,6 +180,8 @@ el=document.createElement('div'); el.id='lg';
 el.addEventListener('click',function(e){var b=e.target.closest('[data-a]'); if(b) act(b.dataset.a,b.dataset.v);});
 var saved=null; try{saved=localStorage.getItem(S);}catch(e){}
 view=saved==='league'?'home':'start';
-document.body.appendChild(el); draw();
+draw(); if(saved!=='fest') document.body.appendChild(el);
+var ls=document.getElementById('loginScreen');
+if(ls){var sw=document.createElement('button'); sw.id='lg-switch'; sw.type='button'; sw.textContent='\u21c4 Switch Mode'; sw.onclick=function(){act('switch');}; ls.appendChild(sw);}
 window.__lg={robin:robin,seeded:seeded,bracket:bracket,flow:flow,winner:winner};
 })();
