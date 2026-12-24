@@ -54,7 +54,7 @@ function table(t,g){
     else{var w=m.s>m.t?a:b,l=w===a?b:a; w.W++;l.L++;w.Pts+=t.w;}
   });
   return Object.keys(rows).map(function(k){return rows[k];}).sort(function(x,y){
-    return y.Pts-x.Pts||(y.F-y.A)-(x.F-x.A)||y.F-x.F||t.n[x.i].localeCompare(t.n[y.i]);});
+    return y.Pts-x.Pts||y.F/(y.P||1)-x.F/(x.P||1)||t.n[x.i].localeCompare(t.n[y.i]);});
 }
 function champion(t){
   if(t.ko){var w=winner(t.ko[t.ko.length-1][0]); return w;}
@@ -80,21 +80,27 @@ function startKo(){
   [0,1].forEach(function(side){for(var g=0;g<t.G;g+=2) pairs.push([top[g+side][0].i,top[g+1-side][1].i]);});
   t.ko=bracket(pairs); flow(t); save(); tab='m'; draw();
 }
+function pick(key){var p=key.split('.'); return p[0]==='k'?T().ko[p[1]][p[2]]:T().ms[p[1]];}
 function score(key){
-  var t=T(), p=key.split('.'), m=p[0]==='k'?t.ko[p[1]][p[2]]:t.ms[p[1]];
-  if(m.a==null||m.b==null||m.a<0||m.b<0) return;
-  var raw=prompt(t.n[m.a]+' - '+t.n[m.b]+'\nScore like 3-1 (empty to clear)',m.s==null?'':m.s+'-'+m.t);
-  if(raw===null) return;
-  var x=raw.trim().match(/^(\d+)\s*[-: ]\s*(\d+)$/);
-  if(raw.trim()&&!x) return alert('Type the score like 3-1');
-  if(p[0]==='m'&&t.type==='groups'&&t.ko){ if(!confirm('This removes the knockout stage. Continue?')) return; delete t.ko; }
+  var m=pick(key); if(m.a==null||m.b==null||m.a<0||m.b<0) return;
+  function field(id,i,v){return '<label>'+nm(i)+' (%)</label><input class="f" id="'+id+'" type="number" inputmode="decimal" min="0" max="100" step="any" value="'+(v==null?'':v)+'">';}
+  el.innerHTML='<div class="w"><header>'+btn('back','←')+'<h1>Result</h1></header>'+field('s1',m.a,m.s)+field('s2',m.b,m.t)
+    +btn('put','Save','p f',key)+(m.s==null?'':btn('clear','Clear result','f',key))+'</div>';
+}
+function put(key,clear){
+  var t=T(), m=pick(key), ko=key[0]==='k', x, y;
+  if(!clear){
+    var a=document.getElementById('s1').value, b=document.getElementById('s2').value; x=+a; y=+b;
+    if(a===''||b===''||!(x>=0&&x<=100&&y>=0&&y<=100)) return alert('Enter both percentages (0 to 100)');
+  }
+  if(!ko&&t.type==='groups'&&t.ko){ if(!confirm('This removes the knockout stage. Continue?')) return; delete t.ko; }
   delete m.s;delete m.t;delete m.p;
-  if(x){m.s=+x[1];m.t=+x[2];
-    if(p[0]==='k'&&m.s===m.t) m.p=confirm('Tie. OK = '+t.n[m.a]+' goes through, Cancel = '+t.n[m.b])?m.a:m.b;}
+  if(!clear){m.s=x;m.t=y;
+    if(ko&&x===y) m.p=confirm('Tie. OK = '+t.n[m.a]+' goes through, Cancel = '+t.n[m.b])?m.a:m.b;}
   flow(t); save(); draw();
 }
 function match(m,key){
-  return '<button class="c m" data-a="score" data-v="'+key+'"><span>'+nm(m.a)+'</span><b>'+(m.s==null?'vs':m.s+' - '+m.t)+'</b><span>'+nm(m.b)+'</span></button>';
+  return '<button class="c m" data-a="score" data-v="'+key+'"><span>'+nm(m.a)+'</span><b>'+(m.s==null?'vs':m.s+'% - '+m.t+'%')+'</b><span>'+nm(m.b)+'</span></button>';
 }
 function group(g){return 'Group '+String.fromCharCode(65+g);}
 function fixtures(t){
@@ -116,16 +122,16 @@ function standings(t){
   if(t.type==='ko') return fixtures(t);
   var h='';
   for(var g=0;g<(t.type==='groups'?t.G:1);g++){
-    h+=(t.type==='groups'?'<h3>'+group(g)+'</h3>':'')+'<div class="c x"><table><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>F</th><th>A</th><th>+/−</th><th>Pts</th></tr>'
-     +table(t,g).map(function(r,k){return '<tr><td>'+(k+1)+'</td><td>'+nm(r.i)+'</td><td>'+[r.P,r.W,r.D,r.L,r.F,r.A,r.F-r.A].join('</td><td>')+'</td><td><b>'+r.Pts+'</b></td></tr>';}).join('')+'</table></div>';
+    h+=(t.type==='groups'?'<h3>'+group(g)+'</h3>':'')+'<div class="c x"><table><tr><th>#</th><th>Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr>'
+     +table(t,g).map(function(r,k){return '<tr><td>'+(k+1)+'</td><td>'+nm(r.i)+'</td><td>'+[r.P,r.W,r.D,r.L].join('</td><td>')+'</td><td><b>'+r.Pts+'</b></td></tr>';}).join('')+'</table></div>';
   }
   return h;
 }
 function players(t){
   return t.n.map(function(n,i){
     var f=0,c=0; t.ms.concat([].concat.apply([],t.ko||[])).forEach(function(m){
-      if(m.s==null) return; if(m.a===i){f+=m.s;c+=m.t;} if(m.b===i){f+=m.t;c+=m.s;}});
-    return btn('rename',esc(n)+'<br><small>Scored '+f+' · Conceded '+c+'</small>','c',i);
+      if(m.s==null) return; if(m.a===i){f+=m.s;c++;} if(m.b===i){f+=m.t;c++;}});
+    return btn('rename',esc(n)+'<br><small>'+(c?'Average '+Math.round(f/c*10)/10+'%':'No results yet')+'</small>','c',i);
   }).join('');
 }
 function draw(){
@@ -150,7 +156,7 @@ function draw(){
 }
 function share(){
   var t=T(), lines=[t.name];
-  t.ms.concat([].concat.apply([],t.ko||[])).forEach(function(m){if(m.s!=null) lines.push(t.n[m.a]+' '+m.s+'-'+m.t+' '+t.n[m.b]);});
+  t.ms.concat([].concat.apply([],t.ko||[])).forEach(function(m){if(m.s!=null) lines.push(t.n[m.a]+' '+m.s+'% - '+m.t+'% '+t.n[m.b]);});
   var c=champion(t); if(c!=null) lines.push('Champion: '+t.n[c]);
   var text=lines.join('\n');
   if(navigator.share) navigator.share({text:text}).catch(function(){});
@@ -167,6 +173,8 @@ function act(a,v){
   else if(a==='tab') tab=v;
   else if(a==='score') return score(v);
   else if(a==='ko') return startKo();
+  else if(a==='put') return put(v);
+  else if(a==='clear') return put(v,true);
   else if(a==='share') return share();
   else if(a==='rename'){var n=(prompt('Player name',T().n[v])||'').trim(); if(!n) return; T().n[v]=n; save();}
   else if(a==='del'){if(!confirm('Delete this tournament?')) return; D.splice(cur,1); save(); view='home';}
